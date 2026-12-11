@@ -1,0 +1,27 @@
+/*
+ * `pink` theme, selected via `theme: 'pink'` in $renderOptions and copied to
+ * the build output as `theme.css`: a pink-accented palette, the backs and
+ * borders tinted the same way so the accent sits in the page rather than on
+ * top of it.
+ *
+ * Themes are colors and typography only — see style.css for the full list and
+ * what each one is for, and for the ramp the section hues are derived from
+ * when a theme (like this one) hands out no hues of its own.
+ *
+ * The visited link is taken to indigo rather than kept in the pink the accent
+ * already owns, as in `red.css` and for the same reason — and away from the
+ * purple the other warm themes send it to, which against this page would read
+ * as one more shade of the accent.
+ */
+:root {
+    --bg: light-dark(#fffafc, #1a1014);
+    --bg-sunken: light-dark(#fbf1f5, #221519);
+    --bg-raised: light-dark(#fff, #26181d);
+    --text: light-dark(#2a1c22, #f1e2e8);
+    --text-muted: light-dark(#755c67, #b0959e);
+    --border: light-dark(#f2dde6, #332229);
+    --border-strong: light-dark(#ddbccb, #4a3038);
+    --link: light-dark(#b02a6e, #f7a6c8);
+    --link-visited: light-dark(#5a4aa8, #aeb0f0);
+    --accent: light-dark(#c2185b, #ff8fb8);
+}

@@ -1,5 +1,5 @@
 /*
- * `topnav` layout, selected via `theme: 'topnav'` in $renderOptions and copied
+ * `topnav` layout, selected via `layout: 'topnav'` in $renderOptions and copied
  * to the build output as `layout.css`: a classic navbar — the site title on
  * the left, the current page's siblings centred in the same row (itself
  * marked current), the theme toggle on the right — plus, when the current
@@ -23,77 +23,21 @@
  * media query at the bottom), where the two together slide out of the header
  * as one drawer.
  *
- * A darker, blue-accented palette, plus a rainbow the site's top-level pages
- * are handed out of — each one, and every page under it, drawn in its own
- * hue. Both are scoped to this layout alone by living here rather than in the
- * shared style.css tokens `wiki` also reads.
+ * Nothing here picks a color: every one below comes from a token the theme
+ * stylesheet (`src/themes/*.css`, the `theme` render option) set, so either
+ * layout wears any theme. What this file owns is where things sit — including
+ * the one token that is a measurement rather than a color, below.
  */
 :root {
-    --bg: light-dark(#fafbfe, #10121c);
-    --bg-sunken: light-dark(#f1f3f9, #161926);
-    --bg-raised: light-dark(#fff, #1b1f2e);
-    --text: light-dark(#1b1f2e, #e8eaf2);
-    --text-muted: light-dark(#5b6172, #8b90a5);
-    --border: light-dark(#e2e5ee, #232738);
-    --border-strong: light-dark(#c7cce0, #333952);
-    --accent: light-dark(#3b50c9, #8da3ef);
-
-    /*
-     * The same hue as `--accent`, taken down in saturation and brightness,
-     * shared by the brand in the navbar and the root page's own title — the
-     * one page under no section, so the one page where the two read as one
-     * family instead of the title taking its section's rainbow hue. It stays
-     * well clear of the 3:1 large-text floor in both schemes — a quieter
-     * color, not a faded one.
-     */
-    --accent-soft: light-dark(#6472b8, #8f9ace);
-
-    /*
-     * One hue per top-level page, handed out in the order they appear and
-     * wrapped around once a site has more of them than there are hues here
-     * (SiteBuilder::SECTION_HUES has to match this count). Rainbow order, so
-     * neighbouring sections are neighbouring hues and a navbar read left to
-     * right runs through the spectrum rather than jumping about in it.
-     *
-     * Every one clears 4.5:1 against its scheme's `--bg`, which the small
-     * navbar links need and the titles get for free: the light values are
-     * darkened well past their nominal hue (the yellow especially, which at
-     * full brightness is unreadable on anything pale), the dark ones lifted
-     * towards pastel. Blue is `--accent` itself in dark, near enough in light,
-     * so a blue section sits level with the brand rather than beside it.
-     */
-    --hue-1: light-dark(#c62828, #ff8a80); /* red */
-    --hue-2: light-dark(#a84c00, #ffb15e); /* orange */
-    --hue-3: light-dark(#8a6a00, #e8c75a); /* yellow */
-    --hue-4: light-dark(#1e7a3c, #6fd68a); /* green */
-    --hue-5: light-dark(#00707f, #58d0d8); /* cyan */
-    --hue-6: light-dark(#2f4ac4, #8da3ef); /* blue */
-    --hue-7: light-dark(#7a3bbf, #c89bf5); /* violet */
-
     /*
      * Taller than the shared default: both `.site-header` (style.css) and
      * `.topnav` below key off this same token, so overriding it here keeps
      * the two in lockstep without having to repeat the height in both places.
+     * A layout stylesheet is linked after the theme's, so this stands whatever
+     * the theme had to say about it.
      */
     --header-height: 4.5rem;
 }
-
-/*
- * `data-section` is an ordinal, written by SiteBuilder on each top-level
- * page's navbar link and on the `<body>` of every page under it (see
- * `sectionAttr()`); this is the one place it turns into a color. Resolving it
- * into a single inherited token rather than setting `color` seven times over
- * keeps the rules that actually paint something down to the two below — and
- * lets the `<body>`'s hue reach anything inside the page that wants it,
- * whether or not that thing carries the attribute itself.
- */
-[data-section="1"] { --section-hue: var(--hue-1); }
-[data-section="2"] { --section-hue: var(--hue-2); }
-[data-section="3"] { --section-hue: var(--hue-3); }
-[data-section="4"] { --section-hue: var(--hue-4); }
-[data-section="5"] { --section-hue: var(--hue-5); }
-[data-section="6"] { --section-hue: var(--hue-6); }
-[data-section="7"] { --section-hue: var(--hue-7); }
 
 .site-header > a {
     font-family: var(--serif);
@@ -207,7 +151,8 @@
  * The title in the color of the section the page is in — the same color its
  * top-level page is drawn in up in the navbar, so a page says where it sits
  * before its words are read. The fallback is the root page, the one page
- * under no section at all, which instead takes the brand's own blue, above.
+ * under no section at all, which instead takes the brand's own quieter accent
+ * above, the two reading as one family.
  */
 .page-title {
     color: var(--section-hue, var(--accent-soft));

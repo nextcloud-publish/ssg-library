@@ -1,0 +1,26 @@
+/*
+ * `red` theme, selected via `theme: 'red'` in $renderOptions and copied to the
+ * build output as `theme.css`: a warm, red-accented palette. The backs and
+ * borders carry the faintest of the same warmth, so the accent reads as the
+ * page's own color rather than as something laid over a neutral one.
+ *
+ * Themes are colors and typography only — see style.css for the full list and
+ * what each one is for, and for the ramp the section hues are derived from
+ * when a theme (like this one) hands out no hues of its own.
+ *
+ * The visited link is taken towards purple rather than kept in the red the
+ * accent already owns: a followed link has to differ from an unfollowed one by
+ * more than a shade of the color everything else on the page is in.
+ */
+:root {
+    --bg: light-dark(#fffbfa, #1a1211);
+    --bg-sunken: light-dark(#fbf2f0, #221816);
+    --bg-raised: light-dark(#fff, #261b19);
+    --text: light-dark(#2a1d1b, #f0e4e2);
+    --text-muted: light-dark(#75605c, #b09a97);
+    --border: light-dark(#f0e0dc, #332522);
+    --border-strong: light-dark(#dbc3bd, #4a332f);
+    --link: light-dark(#b3261e, #ff9b92);
+    --link-visited: light-dark(#8a3a6b, #eda6cd);
+    --accent: light-dark(#c62828, #ff8a80);
+}

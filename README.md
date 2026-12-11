@@ -27,15 +27,18 @@ For quick local iteration, `bin/build-site.php` builds a site straight from
 the terminal:
 
 ```sh
-bin/build-site.php <pages-dir> <out-dir> [site-title] [theme]
+bin/build-site.php <pages-dir> <out-dir> [site-title] [layout] [theme]
 ```
 
-`[theme]` is `wiki` (default) or `topnav` — see [Render options](#render-options).
+`[layout]` is `wiki` (default) or `topnav`, `[theme]` one of `greyscale`
+(default), `blue`, `red`, `green`, `orange`, `pink`, `rainbow` or
+`high-contrast` — see
+[Render options](#render-options).
 
 Try it against the sample export in `examples/pages`:
 
 ```sh
-bin/build-site.php examples/pages examples/output "Sample Site" wiki
+bin/build-site.php examples/pages examples/output "Sample Site" wiki rainbow
 ```
 
 Then serve it with PHP's built-in server rather than opening the file
@@ -49,7 +52,7 @@ php -S 0.0.0.0:8090 -t examples/output
 Of course, you can simply chain it in a one-liner:
 
 ```sh
-bin/build-site.php examples/pages examples/output "Sample Site" wiki && php -S 0.0.0.0:8090 -t examples/output
+bin/build-site.php examples/pages examples/output "Sample Site" wiki rainbow && php -S 0.0.0.0:8090 -t examples/output
 
 ```
 
@@ -63,14 +66,17 @@ use SsgLab\SiteBuilder;
 
 $builder = new SiteBuilder();
 $pageCount = $builder->build($pagesDir, $outDir, siteTitle: 'My Collective', renderOptions: [
-    'theme' => 'topnav',
+    'layout' => 'topnav',
+    'theme' => 'rainbow',
 ]);
 ```
 
-`build()` returns the number of rendered pages. It throws an
-`InvalidArgumentException` for invalid render options — checked first, before
-`$pagesDir` is looked at and before anything is written — and a
-`RuntimeException` if `$pagesDir` doesn't exist or contains no `.md` files.
+`build()` returns the number of rendered pages. It throws a `RuntimeException`
+if `$pagesDir` doesn't exist or contains no `.md` files, and an
+`InvalidArgumentException` if `$renderOptions` is neither `null` nor a JSON
+object — read first, before `$pagesDir` is looked at and before anything is
+written. An unknown *key* or *value* inside that object is not an error: it
+falls back to the default, see below.
 
 ## Architecture
 
@@ -183,17 +189,26 @@ nothing extension-shaped in their last path segment.
 ### Assets
 
 `src/style.css`, `src/theme.js` and `src/nav.js` are copied verbatim into the
-output root on every build, alongside the selected layout's stylesheet as
-`layout.css`. Pages link them by the same `../`-repeated relative paths as
-everything else, so the filenames are fixed and nothing has to be threaded
-through the rendering recursion.
+output root on every build, alongside the selected theme's stylesheet as
+`theme.css` and the selected layout's as `layout.css`. Pages link them by the
+same `../`-repeated relative paths as everything else, so the filenames are
+fixed and nothing has to be threaded through the rendering recursion.
 
-- `style.css` holds the design tokens (`light-dark()` color pairs,
-  typography, `--header-height`) plus the chrome and prose rules both layouts
-  share.
-- `src/themes/{wiki,topnav}.css` is linked *after* it and adds only what
-  differs: where the navigation sits and how it looks.
-- `theme.js` owns `data-theme` on `<html>` — the light/dark toggle.
+The three stylesheets are linked in this order, each winning over the one
+before it on ties:
+
+- `style.css` holds every design token at its default (`light-dark()` color
+  pairs, typography, `--header-height`) plus the chrome and prose rules every
+  page shares.
+- `src/themes/*.css` — the `theme` option — overrides colors and typography
+  and nothing else. It changes no markup: the same pages render under any of
+  them.
+- `src/layouts/{wiki,topnav}.css` — the `layout` option — says where the
+  navigation sits and how it looks, in terms of those tokens. Last, so a
+  layout can claim a structural token (`topnav` its taller `--header-height`)
+  whatever the theme had to say about it.
+- `theme.js` owns `data-theme` on `<html>` — the light/dark toggle, unrelated
+  to the `theme` option above and working the same under all of them.
 - `nav.js` owns `data-nav` — the narrow-screen drawer. It knows nothing about
   either layout: it finds the drawer by `id="site-nav"`, and if that or the
   toggle is missing it removes `data-nav` again rather than leave a navigation
@@ -212,19 +227,34 @@ decoded from JSON, unchecked by the caller: `null`, or a JSON object of the
 keys below, decoded with `assoc: true` so it arrives as an associative array
 (an empty object decodes to `[]`, so `[]` is accepted as well).
 
-| Key     | Type   | Default | Values             |
-| ------- | ------ | ------- | ------------------ |
-| `theme` | string | `wiki`  | `wiki` or `topnav` |
+| Key      | Type   | Default     | Values                                                                            |
+| -------- | ------ | ----------- | --------------------------------------------------------------------------------- |
+| `layout` | string | `wiki`      | `wiki` or `topnav`                                                                |
+| `theme`  | string | `greyscale` | `greyscale`, `blue`, `red`, `green`, `orange`, `pink`, `rainbow`, `high-contrast` |
 
-Anything else — a value that is not an object, an unknown key, or a value
-outside the list — throws an `InvalidArgumentException` whose message names the
-problem.
+The two are independent — any theme under either layout — because they answer
+different questions: `layout` is **where things sit**, `theme` is **what they
+look like**.
 
-`theme` picks a **layout**, not a color palette: which `src/themes/*.css` is
-copied out as `layout.css`, and which navigation `SiteBuilder` emits. Prose,
-the light/dark toggle, the drawer script and the content around a page's body
-— the way back up a level, the dividers, the prev/next links in the tree's
-reading order — are the same under both.
+Values are read leniently. Case, surrounding whitespace and the separator
+between two words say nothing about which value is meant, so `"High Contrast"`
+and `"high_contrast"` both select `high-contrast`. An unknown key is ignored,
+and a value outside the list above — or one that isn't a string at all — falls
+back to that key's default: render options say how a site should look, and no
+way of looking is worth not publishing it over.
+
+The one thing that still throws an `InvalidArgumentException` is
+`$renderOptions` not being a JSON object in the first place (a string, a list,
+or an object decoded without `assoc: true`), which is the calling code passing
+the wrong argument rather than a request asking for something unknown.
+
+### `layout`
+
+Picks which `src/layouts/*.css` is copied out as `layout.css`, and which
+navigation `SiteBuilder` writes into the page. Prose, the light/dark toggle,
+the drawer script and the content around a page's body — the way back up a
+level, the dividers, the prev/next links in the tree's reading order — are the
+same under both.
 
 - **`wiki`** puts the site's whole page tree in a sidebar, identical on every
   page, with the current page marked `aria-current="page"`. Output grows with
@@ -241,6 +271,33 @@ become a drawer, opened from a button in the site header and closed by that
 button, the dimmed page behind it, or <kbd>Esc</kbd>. Neither layout repeats a
 page's sub-pages as a list in the page body — the navigation already links
 them.
+
+### `theme`
+
+Picks which `src/themes/*.css` is copied out as `theme.css`: colors and
+typography, as overrides of the tokens in `style.css`. A theme changes no
+markup at all, so the same build renders identically under any of them but for
+its palette.
+
+- **`greyscale`** has no color: the page is carried by weight, size and
+  spacing, and links lean on their underline.
+- **`blue`**, **`red`**, **`green`**, **`orange`** and **`pink`** tint the
+  whole page — backs, borders and accent together — rather than setting one
+  accent on a neutral page.
+- **`rainbow`** keeps the page near-neutral and hands out seven real hues
+  instead: each of the site's top-level pages, and every page below it, is
+  drawn in its own.
+- **`high-contrast`** is black on white and white on black, with every token
+  pushed to the edges: links thickly underlined rather than tinted, a wider
+  focus ring, headings set in the sans face with weight instead of a serif.
+
+Each top-level page of the site carries a `data-section` ordinal — on its own
+navigation link and on the `<body>` of every page below it — which the theme
+turns into one of seven `--hue-N` colors and the layout paints the page title
+and that section's navigation entry with. A theme that doesn't hand out hues
+of its own gets a tonal ramp off its accent, so sections stay distinguishable
+without it having to pick seven colors; `rainbow` is the one theme where that
+says something at a glance.
 
 ## Security model
 

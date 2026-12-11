@@ -1,0 +1,25 @@
+/*
+ * `green` theme, selected via `theme: 'green'` in $renderOptions and copied to
+ * the build output as `theme.css`: a green-accented palette, the backs and
+ * borders tinted the same way so the accent sits in the page rather than on
+ * top of it.
+ *
+ * Themes are colors and typography only — see style.css for the full list and
+ * what each one is for, and for the ramp the section hues are derived from
+ * when a theme (like this one) hands out no hues of its own.
+ *
+ * The visited link is taken to violet rather than kept in the green the accent
+ * already owns, as in `red.css` and for the same reason.
+ */
+:root {
+    --bg: light-dark(#fbfdfb, #0e1310);
+    --bg-sunken: light-dark(#f1f6f2, #141a16);
+    --bg-raised: light-dark(#fff, #18201b);
+    --text: light-dark(#1b241e, #e5ece7);
+    --text-muted: light-dark(#5a665e, #93a098);
+    --border: light-dark(#dfe8e2, #1f2823);
+    --border-strong: light-dark(#c3cfc7, #2e3a33);
+    --link: light-dark(#1b6b3a, #7ddb9c);
+    --link-visited: light-dark(#5c5296, #b4a9e4);
+    --accent: light-dark(#157a46, #5fd99a);
+}

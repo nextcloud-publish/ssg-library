@@ -58,29 +58,70 @@ class SiteBuilderTest extends TestCase
         $this->removeDir($this->outsideDir);
     }
 
-    public function testDefaultsToWikiTheme(): void
+    public function testDefaultsToTheWikiLayoutAndTheGreyscaleTheme(): void
     {
         (new SiteBuilder())->build($this->pagesDir, $this->outDir);
 
-        self::assertFileEquals(__DIR__ . '/../src/themes/wiki.css', $this->outDir . '/layout.css');
-        self::assertStringContainsString(
-            '<link rel="stylesheet" href="layout.css">',
+        self::assertFileEquals(__DIR__ . '/../src/layouts/wiki.css', $this->outDir . '/layout.css');
+        self::assertFileEquals(__DIR__ . '/../src/themes/greyscale.css', $this->outDir . '/theme.css');
+        // The theme's colors over the shared defaults, the layout over both.
+        self::assertMatchesRegularExpression(
+            '#<link rel="stylesheet" href="style\.css">\s*'
+                . '<link rel="stylesheet" href="theme\.css">\s*'
+                . '<link rel="stylesheet" href="layout\.css">#',
             (string)file_get_contents($this->outDir . '/index.html'),
         );
     }
 
-    public function testTopnavThemeOptionSelectsTopnavLayout(): void
+    /**
+     * The two options are independent: either layout can be built in any
+     * theme, and neither value has anything to say about the other.
+     */
+    public function testLayoutAndThemeOptionsSelectTheirOwnStylesheet(): void
     {
-        (new SiteBuilder())->build($this->pagesDir, $this->outDir, renderOptions: ['theme' => 'topnav']);
+        (new SiteBuilder())->build(
+            $this->pagesDir,
+            $this->outDir,
+            renderOptions: ['layout' => 'topnav', 'theme' => 'rainbow'],
+        );
 
-        self::assertFileEquals(__DIR__ . '/../src/themes/topnav.css', $this->outDir . '/layout.css');
+        self::assertFileEquals(__DIR__ . '/../src/layouts/topnav.css', $this->outDir . '/layout.css');
+        self::assertFileEquals(__DIR__ . '/../src/themes/rainbow.css', $this->outDir . '/theme.css');
+    }
+
+    /**
+     * Every theme ships as a file of its own, under exactly the name the
+     * option takes — which is what build() interpolates into the path it
+     * copies, so a missing one would be a build that writes no `theme.css`.
+     */
+    #[DataProvider('themeNames')]
+    public function testEveryThemeOptionCopiesItsOwnStylesheet(string $theme): void
+    {
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, renderOptions: ['theme' => $theme]);
+
+        self::assertFileEquals(__DIR__ . "/../src/themes/{$theme}.css", $this->outDir . '/theme.css');
+    }
+
+    /** @return array<string, array{non-empty-string}> */
+    public static function themeNames(): array
+    {
+        return [
+            'greyscale' => ['greyscale'],
+            'blue' => ['blue'],
+            'red' => ['red'],
+            'green' => ['green'],
+            'orange' => ['orange'],
+            'pink' => ['pink'],
+            'rainbow' => ['rainbow'],
+            'high-contrast' => ['high-contrast'],
+        ];
     }
 
     /**
      * The sidebar links every page of the site, whole tree, from every page —
      * the leaf page two levels down included.
      */
-    public function testWikiThemeRendersThePageTreeInTheSidebar(): void
+    public function testWikiLayoutRendersThePageTreeInTheSidebar(): void
     {
         $this->writePages();
 
@@ -89,11 +130,32 @@ class SiteBuilderTest extends TestCase
         $leaf = (string)file_get_contents($this->outDir . '/Cats/Paws/index.html');
         self::assertStringContainsString('<aside class="sidebar"', $leaf);
         self::assertStringContainsString('<a href="../../">Sample</a>', $leaf);
-        self::assertStringContainsString('<a href="../../Cats/">Cats</a>', $leaf);
+        self::assertStringContainsString('<a href="../../Cats/" data-section="2">Cats</a>', $leaf);
         self::assertStringContainsString('<a href="../../Cats/Paws/" aria-current="page">Paws</a>', $leaf);
-        self::assertStringContainsString('<a href="../../about/">about</a>', $leaf);
+        self::assertStringContainsString('<a href="../../about/" data-section="1">about</a>', $leaf);
         // The root's own link is a relative path of its own, not an empty one.
         self::assertStringContainsString('<a href="./">Sample</a>', (string)file_get_contents($this->outDir . '/index.html'));
+    }
+
+    /**
+     * The tree marks where each section starts, the same `data-section`
+     * ordinal `topnav`'s bars carry (SiteBuilder::sectionAttr()) — so a theme
+     * that hands out real hues colors either layout's navigation. One slug
+     * deep only: a page below a section inherits the hue from the `<body>`,
+     * and a tree with every line colored would say nothing by it.
+     */
+    public function testWikiLayoutMarksTheTreesSectionEntries(): void
+    {
+        $this->writePages();
+
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample');
+
+        $root = $this->navOf((string)file_get_contents($this->outDir . '/index.html'));
+        self::assertStringContainsString('<a href="about/" data-section="1">about</a>', $root);
+        self::assertStringContainsString('<a href="Cats/" data-section="2">Cats</a>', $root);
+        // Neither the root above the sections nor a page below one.
+        self::assertStringContainsString('<a href="./" aria-current="page">Sample</a>', $root);
+        self::assertStringContainsString('<a href="Cats/Paws/">Paws</a>', $root);
     }
 
     /**
@@ -102,7 +164,7 @@ class SiteBuilderTest extends TestCase
      * one for both; what differs is what it finds under the shared id — the
      * `wiki` sidebar here, the box around `topnav`'s bars below.
      */
-    public function testWikiThemeShipsTheDrawerToggleAndScript(): void
+    public function testWikiLayoutShipsTheDrawerToggleAndScript(): void
     {
         $this->writePages();
 
@@ -125,11 +187,11 @@ class SiteBuilderTest extends TestCase
      * out of step. The box answers to the same id the `wiki` sidebar does, so
      * one script opens either.
      */
-    public function testTopnavThemeShipsItsBarsAsADrawer(): void
+    public function testTopnavLayoutShipsItsBarsAsADrawer(): void
     {
         $this->writePages();
 
-        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['theme' => 'topnav']);
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['layout' => 'topnav']);
 
         $cats = (string)file_get_contents($this->outDir . '/Cats/index.html');
         self::assertStringContainsString('<script src="../nav.js"></script>', $cats);
@@ -148,9 +210,9 @@ class SiteBuilderTest extends TestCase
      * bar for it, and so no drawer and no handle either — a button opening an
      * empty box would be worse than no button.
      */
-    public function testTopnavThemeShipsNoDrawerForASiteWithoutSubPages(): void
+    public function testTopnavLayoutShipsNoDrawerForASiteWithoutSubPages(): void
     {
-        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['theme' => 'topnav']);
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['layout' => 'topnav']);
 
         $root = (string)file_get_contents($this->outDir . '/index.html');
         self::assertStringNotContainsString('nav-toggle', $root);
@@ -168,11 +230,11 @@ class SiteBuilderTest extends TestCase
      * highlighted there. Ancestors further up and grandchildren are neither
      * bar — those are the "Up" link above the title and a click away.
      */
-    public function testTopnavThemeShowsSiblingsAboveChildren(): void
+    public function testTopnavLayoutShowsSiblingsAboveChildren(): void
     {
         $this->writePages();
 
-        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['theme' => 'topnav']);
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['layout' => 'topnav']);
 
         // Top-level pages carry a `data-section` ordinal wherever they're
         // linked from (SiteBuilder::sectionAttr()) — "about" is the site's
@@ -223,7 +285,7 @@ class SiteBuilderTest extends TestCase
     {
         $this->writePages();
 
-        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['theme' => 'topnav']);
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, 'Sample', ['layout' => 'topnav']);
 
         self::assertStringContainsString('<body data-section="1">', (string)file_get_contents($this->outDir . '/about/index.html'));
         self::assertStringContainsString('<body data-section="2">', (string)file_get_contents($this->outDir . '/Cats/index.html'));
@@ -249,13 +311,13 @@ class SiteBuilderTest extends TestCase
 
         // The root page is where the tree's hrefs carry no `../` to defuse them.
         $root = $this->navOf((string)file_get_contents($this->outDir . '/index.html'));
-        self::assertStringContainsString('<a href="Notes%20%231/">Notes #1</a>', $root);
-        self::assertStringContainsString('<a href="javascript%3Aalert%281%29/">', $root);
+        self::assertStringContainsString('<a href="Notes%20%231/" data-section="1">Notes #1</a>', $root);
+        self::assertStringContainsString('<a href="javascript%3Aalert%281%29/"', $root);
         self::assertStringNotContainsString('href="javascript:', $root);
 
         // The directory on disk keeps the name as it was; only the href is encoded.
         $leaf = $this->navOf((string)file_get_contents($this->outDir . '/Notes #1/index.html'));
-        self::assertStringContainsString('<a href="../Notes%20%231/" aria-current="page">', $leaf);
+        self::assertStringContainsString('<a href="../Notes%20%231/" data-section="1" aria-current="page">', $leaf);
     }
 
     /**
@@ -277,8 +339,8 @@ class SiteBuilderTest extends TestCase
         self::assertStringContainsString('Leaf cats', (string)file_get_contents($this->outDir . '/Cats-2/index.html'));
 
         $root = $this->navOf((string)file_get_contents($this->outDir . '/index.html'));
-        self::assertStringContainsString('<a href="Cats/">Cats</a>', $root);
-        self::assertStringContainsString('<a href="Cats-2/">Cats-2</a>', $root);
+        self::assertStringContainsString('<a href="Cats/" data-section="2">Cats</a>', $root);
+        self::assertStringContainsString('<a href="Cats-2/" data-section="1">Cats-2</a>', $root);
     }
 
     /**
@@ -392,14 +454,83 @@ class SiteBuilderTest extends TestCase
     }
 
     #[DataProvider('emptyRenderOptions')]
-    public function testEmptyRenderOptionsDefaultToWikiTheme(mixed $renderOptions): void
+    public function testEmptyRenderOptionsDefaultToBothDefaults(mixed $renderOptions): void
     {
         (new SiteBuilder())->build($this->pagesDir, $this->outDir, renderOptions: $renderOptions);
 
-        self::assertFileEquals(__DIR__ . '/../src/themes/wiki.css', $this->outDir . '/layout.css');
+        self::assertFileEquals(__DIR__ . '/../src/layouts/wiki.css', $this->outDir . '/layout.css');
+        self::assertFileEquals(__DIR__ . '/../src/themes/greyscale.css', $this->outDir . '/theme.css');
     }
 
     /**
+     * Render options name how the site should look, which is never reason enough not to publish
+     * it: a key nobody here knows is ignored, and a value outside the ones its key takes falls
+     * back to that key's default. Each case below gives one option something unusable and leaves
+     * the other alone, so the fallback is seen to be per option rather than wholesale.
+     *
+     * @return array<string, array{mixed, non-empty-string, non-empty-string}>
+     */
+    public static function unusableRenderOptions(): array
+    {
+        return [
+            'unknown layout' => [['layout' => 'carousel', 'theme' => 'red'], 'wiki', 'red'],
+            'unknown theme' => [['layout' => 'topnav', 'theme' => 'neon'], 'topnav', 'greyscale'],
+            'unknown key' => [['them' => 'topnav', 'layout' => 'topnav'], 'topnav', 'greyscale'],
+            'non-string value' => [['layout' => ['topnav'], 'theme' => 'blue'], 'wiki', 'blue'],
+            'null value' => [['layout' => null, 'theme' => 'blue'], 'wiki', 'blue'],
+            'empty value' => [['layout' => '', 'theme' => 'blue'], 'wiki', 'blue'],
+            // The layout the option used to select, now a theme name nobody knows.
+            'the old theme option' => [['theme' => 'topnav'], 'wiki', 'greyscale'],
+        ];
+    }
+
+    /**
+     * @param non-empty-string $layout Name of the layout stylesheet the build is expected to copy
+     * @param non-empty-string $theme Name of the theme stylesheet the build is expected to copy
+     */
+    #[DataProvider('unusableRenderOptions')]
+    public function testUnusableRenderOptionsFallBackToTheDefaultRatherThanFailing(
+        mixed $renderOptions,
+        string $layout,
+        string $theme,
+    ): void {
+        $pageCount = (new SiteBuilder())->build($this->pagesDir, $this->outDir, renderOptions: $renderOptions);
+
+        self::assertSame(1, $pageCount);
+        self::assertFileEquals(__DIR__ . "/../src/layouts/{$layout}.css", $this->outDir . '/layout.css');
+        self::assertFileEquals(__DIR__ . "/../src/themes/{$theme}.css", $this->outDir . '/theme.css');
+    }
+
+    /**
+     * Option values arrive as whatever a request put in a JSON field, so they are read the way a
+     * reader would: case, surrounding space and the separator between two words say nothing about
+     * which theme is meant.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function highContrastSpellings(): array
+    {
+        return [
+            'canonical' => ['high-contrast'],
+            'spaced' => ['high contrast'],
+            'underscored' => ['high_contrast'],
+            'title case' => ['High Contrast'],
+            'padded' => ["  high-contrast\n"],
+        ];
+    }
+
+    #[DataProvider('highContrastSpellings')]
+    public function testOptionValuesAreReadLeniently(string $theme): void
+    {
+        (new SiteBuilder())->build($this->pagesDir, $this->outDir, renderOptions: ['theme' => $theme]);
+
+        self::assertFileEquals(__DIR__ . '/../src/themes/high-contrast.css', $this->outDir . '/theme.css');
+    }
+
+    /**
+     * What render options are *not* lenient about: a value that isn't a JSON object at all is the
+     * calling code passing the wrong argument, not a request asking for something unknown.
+     *
      * @return array<string, array{mixed, non-empty-string}>
      */
     public static function invalidRenderOptions(): array
@@ -407,18 +538,10 @@ class SiteBuilderTest extends TestCase
         return [
             'string' => ['topnav', 'render_options must be a JSON object, got string'],
             'list' => [['topnav'], 'render_options must be a JSON object, got a list'],
-            'unknown key' => [['them' => 'topnav'], 'Unknown render option: them. Supported: theme'],
-            'several unknown keys' => [
-                ['them' => 'topnav', 'layout' => 'wiki'],
-                'Unknown render option: them, layout. Supported: theme',
-            ],
             'stdClass' => [
-                json_decode('{"theme": "topnav"}'),
+                json_decode('{"theme": "blue"}'),
                 'render_options must be decoded with assoc: true, got stdClass',
             ],
-            'unknown theme' => [['theme' => 'neon'], 'Invalid theme: neon. Valid themes: wiki, topnav'],
-            'non-string theme' => [['theme' => ['topnav']], 'Invalid theme: array'],
-            'null theme' => [['theme' => null], 'Invalid theme: null'],
         ];
     }
 
@@ -441,9 +564,9 @@ class SiteBuilderTest extends TestCase
     public function testRejectsInvalidRenderOptionsBeforeCheckingPagesDir(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid theme: neon');
+        $this->expectExceptionMessage('render_options must be a JSON object');
 
-        (new SiteBuilder())->build($this->pagesDir . '-missing', $this->outDir, renderOptions: ['theme' => 'neon']);
+        (new SiteBuilder())->build($this->pagesDir . '-missing', $this->outDir, renderOptions: 'topnav');
     }
 
     /**
