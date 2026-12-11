@@ -1,0 +1,29 @@
+/*
+ * `orange` theme, selected via `theme: 'orange'` in $renderOptions and copied
+ * to the build output as `theme.css`: a warm, orange-accented palette, the
+ * backs and borders tinted the same way so the accent sits in the page rather
+ * than on top of it.
+ *
+ * Themes are colors and typography only — see style.css for the full list and
+ * what each one is for, and for the ramp the section hues are derived from
+ * when a theme (like this one) hands out no hues of its own.
+ *
+ * Link and accent are the same hue taken to different depths: orange only
+ * clears the body-text contrast floor once it is dark enough to read as a
+ * burnt one, so the link is that, and the accent — which carries chrome at
+ * size, not prose — stays nearer the color the theme is named after. The
+ * visited link is taken to violet rather than kept in the orange the accent
+ * already owns, as in `red.css` and for the same reason.
+ */
+:root {
+    --bg: light-dark(#fffcf8, #191310);
+    --bg-sunken: light-dark(#faf3ea, #211813);
+    --bg-raised: light-dark(#fff, #261c16);
+    --text: light-dark(#2b2019, #f2e7dd);
+    --text-muted: light-dark(#746253, #b09c8c);
+    --border: light-dark(#f0e3d4, #33251c);
+    --border-strong: light-dark(#dcc6ad, #4a3728);
+    --link: light-dark(#a04a00, #f3ad72);
+    --link-visited: light-dark(#7a4196, #d3aeea);
+    --accent: light-dark(#c25708, #ffa14d);
+}

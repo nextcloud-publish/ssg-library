@@ -1,0 +1,98 @@
+/*
+ * `high-contrast` theme, selected via `theme: 'high-contrast'` in
+ * $renderOptions and copied to the build output as `theme.css`: black on
+ * white, white on black, and everything between them pushed to the edges.
+ *
+ * Themes are colors and typography only — see style.css for the full list of
+ * tokens and what each one is for. This one goes past tokens in two places
+ * (the link underline and the focus ring below), both still answering the same
+ * question of what the page looks like rather than where anything sits, which
+ * stays the layout stylesheet's business.
+ *
+ * What the theme is for is legibility, so it uses no color at all: everything
+ * that elsewhere is marked by a tint is marked here by a second signal
+ * instead — links are underlined thickly, the focus ring is wider, headings
+ * carry weight instead of a serif, code tokens are told apart by weight and
+ * italics. Borders sit at the 3:1 floor a non-text element needs; text tokens
+ * are far past 4.5:1 rather than near it.
+ */
+:root {
+    --bg: light-dark(#fff, #000);
+    --bg-sunken: light-dark(#f0f0f0, #0d0d0d);
+    --bg-raised: light-dark(#fff, #0d0d0d);
+    --text: light-dark(#000, #fff);
+    /* Still a clear 10:1 either way: "muted" here means a step, not a whisper. */
+    --text-muted: light-dark(#303030, #d6d6d6);
+    --border: light-dark(#767676, #9e9e9e);
+    --border-strong: light-dark(#000, #fff);
+    /*
+     * A link is the one thing that elsewhere is a color; here it is the body
+     * text with the thick underline below, and a followed one a step of grey
+     * off it — still 10:1 either way, so the difference is a step rather than
+     * a fade.
+     */
+    --link: light-dark(#000, #fff);
+    --link-visited: light-dark(#303030, #d6d6d6);
+    --accent: light-dark(#000, #fff);
+    --accent-soft: light-dark(#000, #fff);
+
+    /*
+     * The section hues (`--hue-1..7`) are deliberately left alone. style.css
+     * derives them by mixing the accent towards the body text, and here those
+     * two are the same pure black or white, so all seven collapse into it:
+     * the sections end up told apart by nothing, which is what a theme with
+     * no color has to do. The ordering still shows in the navigation, the
+     * color just stops repeating it.
+     *
+     * Syntax highlighting goes the same way — one color for code, with the
+     * `hljs-*` rules at the bottom carrying the distinctions on weight. Only
+     * comments step off it, into the grey they already sit in.
+     */
+    --hl-comment: light-dark(#4a4a4a, #c0c0c0);
+    --hl-keyword: var(--text);
+    --hl-string: var(--text);
+    --hl-number: var(--text);
+    --hl-title: var(--text);
+    --hl-type: var(--text);
+    --hl-variable: var(--text);
+    --hl-addition: var(--text);
+    --hl-deletion: var(--text);
+
+    /* Headings carry weight rather than a serif's thin strokes. */
+    --serif: var(--sans);
+    --heading-weight: 600;
+}
+
+/* Thick enough to read as a link without the color having to say it. */
+a {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+/* Wider than the shared ring, and in the strongest color the theme has. */
+:focus-visible {
+    outline-width: 3px;
+    outline-color: var(--border-strong);
+}
+
+/*
+ * What the `--hl-*` colors say under every other theme, said in weight here:
+ * the words a language reserves and the names it declares stand out of the
+ * run of code, and everything else — strings, numbers, variables, both sides
+ * of a diff — is plain body text. Comments keep the italic style.css gives
+ * them and are the one token still set apart by shade.
+ */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-formula,
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-selector-class,
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title {
+    font-weight: 600;
+}
