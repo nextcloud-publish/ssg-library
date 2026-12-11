@@ -1,0 +1,31 @@
+/*
+ * `greyscale` theme, selected via `theme: 'greyscale'` in $renderOptions (the
+ * default) and copied to the build output as `theme.css`: no color at all, the
+ * page carried by weight, size and spacing instead.
+ *
+ * Themes are colors and typography only — see style.css for the full list and
+ * what each one is for. Where things sit is the layout stylesheet's business
+ * (`src/layouts/*.css`, the `layout` render option), and every theme here
+ * works under either of them.
+ *
+ * Links are the one place that costs something: with no color to mark them
+ * they lean on the underline style.css gives every link, so the two link
+ * tokens below differ from the body text by weight of grey alone — enough to
+ * tell a followed link from a new one, not enough to be the only signal.
+ *
+ * The section hues are left to the ramp style.css derives from `--accent` —
+ * here, seven greys running from it towards the body text. Sections end up
+ * told apart by next to nothing, which is the point of the theme.
+ */
+:root {
+    --bg: light-dark(#fcfcfc, #121212);
+    --bg-sunken: light-dark(#f4f4f4, #1a1a1a);
+    --bg-raised: light-dark(#fff, #1e1e1e);
+    --text: light-dark(#1f1f1f, #e6e6e6);
+    --text-muted: light-dark(#6a6a6a, #a0a0a0);
+    --border: light-dark(#e3e3e3, #2b2b2b);
+    --border-strong: light-dark(#c4c4c4, #3d3d3d);
+    --link: light-dark(#2b2b2b, #dcdcdc);
+    --link-visited: light-dark(#5c5c5c, #ababab);
+    --accent: light-dark(#3f3f3f, #c8c8c8);
+}

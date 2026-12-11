@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `$renderOptions['theme']` is now a color palette in its own right, one of `greyscale` (the
+  default), `blue`, `red`, `green`, `orange`, `pink`, `rainbow` or `high-contrast`, and
+  combines with any layout. It is copied to the output as `theme.css` and overrides the design
+  tokens in `style.css`; no page markup changes with it. `high-contrast` goes a little past the
+  tokens, underlining links thickly and widening the focus ring rather than relying on color
+  alone.
+- The `wiki` sidebar marks the site's top-level pages with the same `data-section` ordinal
+  `topnav`'s bars carry, so a theme's section hues color either layout's navigation. Under
+  `wiki` a page title now takes its section's hue as well, falling back to the accent on the
+  root page.
+
+### Changed
+
+- **BREAKING:** the layout is selected by `$renderOptions['layout']` (`wiki`, the default, or
+  `topnav`), not by `$renderOptions['theme']`, which now picks colors. A build passing
+  `['theme' => 'topnav']` gets the `wiki` layout in the `greyscale` theme.
+- **BREAKING:** an unknown render option key, or a value outside the ones its key takes, no
+  longer throws: it is ignored and that key's default is used, so an option a caller spells
+  differently can't stop a site from being published. Values are also read leniently —
+  `"High Contrast"` and `"high_contrast"` both mean `high-contrast`. `$renderOptions` not being
+  a JSON object at all still throws an `InvalidArgumentException`.
+- **BREAKING:** layout stylesheets moved from `src/themes/` to `src/layouts/`; `src/themes/` now
+  holds the color themes. The output still links the layout as `layout.css`, with the theme's
+  `theme.css` before it and `style.css` before that.
+- Neither layout carries a palette of its own any more: `wiki`'s teal and `topnav`'s blue were
+  the `green`-ish and `blue` themes in all but name, and keeping colors there meant a layout
+  could only be had in one of them. The seven section hues `topnav` used to define are the
+  `rainbow` theme; every other theme derives seven from its own accent.
+
 ## [0.4.0] - 2026-11-25
 
 ### Added

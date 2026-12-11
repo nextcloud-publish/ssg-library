@@ -1,9 +1,17 @@
 /*
- * The base stylesheet every page links: design tokens plus the chrome and
- * prose rules both layouts share. What differs between them — where the
- * navigation sits and what it looks like — lives in whichever `themes/*.css`
- * file the `theme` render option selected (`layout.css` in the build output),
- * which is linked after this one and so wins on ties.
+ * The base stylesheet every page links, and the first of three:
+ *
+ *   style.css   this file — every token at its default, plus the chrome and
+ *               prose rules every page shares whatever it is dressed in
+ *   theme.css   the `theme` render option: colors and typography only, as
+ *               overrides of the tokens below (`src/themes/*.css`)
+ *   layout.css  the `layout` render option: where the navigation sits and how
+ *               it looks, in terms of those tokens (`src/layouts/*.css`)
+ *
+ * They are linked in that order, so a theme wins over the defaults here and a
+ * layout wins over both — which is what lets a layout claim a structural token
+ * (`topnav` its taller `--header-height`) without a theme being able to take
+ * it back.
  *
  * Every color below is a `light-dark()` pair, so the light and the dark theme
  * sit side by side on one line instead of in two blocks that have to be kept
@@ -23,6 +31,34 @@
     --link: light-dark(#1e5fa8, #8ab4f8);
     --link-visited: light-dark(#6b4ba1, #c3a6e8);
     --accent: light-dark(#0082c9, #4dabdf);
+    /*
+     * The accent taken down towards the muted body text, for the chrome that
+     * carries it at size — the brand in the navbar, the root page's title.
+     * Derived rather than paired so a theme setting `--accent` alone gets a
+     * matching one for free; a theme with something better in mind overrides it.
+     */
+    --accent-soft: color-mix(in oklab, var(--accent) 70%, var(--text-muted));
+
+    /*
+     * One hue per top-level page of the site, handed out in the order they
+     * appear and wrapped around once there are more sections than hues
+     * (SiteBuilder::SECTION_HUES has to match this count).
+     *
+     * The default is a tonal ramp off the theme's own accent, so a
+     * single-colored theme needs to set nothing here and still tells its
+     * sections apart: each step mixes further towards the body text, which
+     * both ends already contrast against, so every hue clears the floor the
+     * accent does. A theme with real hues to hand out — `rainbow` — overrides
+     * all seven; a theme with no color to hand out leaves the ramp to
+     * collapse into its accent, as `high-contrast` does.
+     */
+    --hue-1: var(--accent);
+    --hue-2: color-mix(in oklab, var(--accent) 88%, var(--text));
+    --hue-3: color-mix(in oklab, var(--accent) 76%, var(--text));
+    --hue-4: color-mix(in oklab, var(--accent) 64%, var(--text));
+    --hue-5: color-mix(in oklab, var(--accent) 52%, var(--text));
+    --hue-6: color-mix(in oklab, var(--accent) 40%, var(--text));
+    --hue-7: color-mix(in oklab, var(--accent) 28%, var(--text));
 
     /* Syntax highlighting tokens (see the `hljs-*` rules further down). */
     --hl-comment: light-dark(#7c848c, #7f8892);
@@ -54,6 +90,24 @@
  */
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+
+/*
+ * `data-section` is an ordinal, written by SiteBuilder on each top-level
+ * page's navigation link and on the `<body>` of every page under it (see
+ * `sectionAttr()`); this is the one place it turns into a color. Resolving it
+ * into a single inherited token rather than painting anything here keeps the
+ * two sides apart: the theme says which seven colors there are, the layout
+ * says what is drawn in them — and the `<body>`'s own hue reaches anything
+ * inside the page that wants it, whether or not that thing carries the
+ * attribute itself.
+ */
+[data-section="1"] { --section-hue: var(--hue-1); }
+[data-section="2"] { --section-hue: var(--hue-2); }
+[data-section="3"] { --section-hue: var(--hue-3); }
+[data-section="4"] { --section-hue: var(--hue-4); }
+[data-section="5"] { --section-hue: var(--hue-5); }
+[data-section="6"] { --section-hue: var(--hue-6); }
+[data-section="7"] { --section-hue: var(--hue-7); }
 
 * { box-sizing: border-box; }
 

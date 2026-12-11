@@ -8,3 +8,5 @@ examples/Sample-Markdown-Pages
 
 CLAUDE.md
 .php-cs-fixer.cache
+# Per-developer Phpactor language server settings.
+.phpactor.json

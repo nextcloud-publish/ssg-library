@@ -1,9 +1,13 @@
 /*
- * `wiki` layout, selected via `theme: 'wiki'` in $renderOptions (the default)
+ * `wiki` layout, selected via `layout: 'wiki'` in $renderOptions (the default)
  * and copied to the build output as `layout.css`: the whole site as a page
  * tree in a sidebar that stays put while the page scrolls, the way a wiki's
  * navigation does. Every page links the same tree, with its own entry marked
  * `aria-current="page"` — see `topnav.css` for the alternate layout.
+ *
+ * Nothing here picks a color: every one below comes from a token the theme
+ * stylesheet (`src/themes/*.css`, the `theme` render option) set, so either
+ * layout wears any theme. What this file owns is where things sit.
  *
  * The sidebar is taken out of the flow and the body padded by its width
  * instead, so the sticky site header and the centred page column below it
@@ -18,19 +22,6 @@
  */
 :root {
     --sidebar-width: 17rem;
-
-    /*
-     * A darker, teal-accented palette, scoped to this layout alone by living
-     * here rather than in the shared style.css tokens `topnav` also reads.
-     */
-    --bg: light-dark(#fbfdfc, #0b0f11);
-    --bg-sunken: light-dark(#f1f5f4, #101517);
-    --bg-raised: light-dark(#fff, #161c1f);
-    --text: light-dark(#1b2420, #e7ebe9);
-    --text-muted: light-dark(#5b6662, #8a9490);
-    --border: light-dark(#dfe6e3, #1e2528);
-    --border-strong: light-dark(#c3cdc9, #2d3538);
-    --accent: light-dark(#0f7a6c, #2dd8c5);
 }
 
 body {
@@ -117,12 +108,19 @@ body {
 }
 
 /*
- * The title of the page being shown takes the same accent as the tree's root
- * entry above, so the two serif lines either side of the sidebar's border read
- * as the one pair: where you are in the site, and where in it you are.
+ * The title of the page being shown takes its section's hue — the same color
+ * the section's own entry is drawn in over in the tree, so a page says where
+ * it sits before its words are read. The fallback is the root page, the one
+ * page under no section at all, which takes the accent of the tree's root
+ * entry above instead: the two serif lines either side of the sidebar's
+ * border then read as the one pair.
+ *
+ * Under a single-colored theme the hues are a ramp off that same accent (see
+ * style.css), so this stays a quiet variation; under `rainbow` it is the
+ * rainbow.
  */
 .page-title {
-    color: var(--accent);
+    color: var(--section-hue, var(--accent));
 }
 
 /*
@@ -144,6 +142,18 @@ body {
     font-size: .92rem;
     color: var(--text);
 }
+/*
+ * A top-level page in its section's color — the same hue every page under it
+ * carries, and the same one their titles are set in above. Only these entries
+ * take it: a tree where every line is colored says nothing, and the sections
+ * are what the color is there to tell apart.
+ *
+ * It out-specifies the shared hover (style.css takes these links to `--link`),
+ * so the hover is an underline here instead, as in `topnav` — the color says
+ * which section a link leads to and shouldn't change under the pointer.
+ */
+.page-tree > ul > li > ul > li > a[data-section] { color: var(--section-hue); }
+.page-tree > ul > li > ul > li > a[data-section]:hover { text-decoration: underline; }
 
 /* Sub-pages indent against a guide line down their parent's left edge. */
 .page-tree ul ul {
