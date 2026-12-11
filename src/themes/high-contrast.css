@@ -1,0 +1,73 @@
+/*
+ * `high-contrast` theme, selected via `theme: 'high-contrast'` in
+ * $renderOptions and copied to the build output as `theme.css`: black on
+ * white, white on black, and everything between them pushed to the edges.
+ *
+ * Themes are colors and typography only — see style.css for the full list of
+ * tokens and what each one is for. This one goes past tokens in two places
+ * (the link underline and the focus ring below), both still answering the same
+ * question of what the page looks like rather than where anything sits, which
+ * stays the layout stylesheet's business.
+ *
+ * What the theme is for is legibility, so where the others lean on a color to
+ * mark something, this one leans on a second signal as well: links are
+ * underlined thickly rather than tinted, the focus ring is wider, headings
+ * carry weight instead of a serif. Borders sit at the 3:1 floor a non-text
+ * element needs; text tokens are far past 4.5:1 rather than near it.
+ */
+:root {
+    --bg: light-dark(#fff, #000);
+    --bg-sunken: light-dark(#f0f0f0, #0d0d0d);
+    --bg-raised: light-dark(#fff, #0d0d0d);
+    --text: light-dark(#000, #fff);
+    /* Still a clear 10:1 either way: "muted" here means a step, not a whisper. */
+    --text-muted: light-dark(#303030, #d6d6d6);
+    --border: light-dark(#767676, #9e9e9e);
+    --border-strong: light-dark(#000, #fff);
+    --link: light-dark(#00339e, #8ab4ff);
+    --link-visited: light-dark(#6a00a8, #d79bff);
+    --accent: light-dark(#00339e, #8ab4ff);
+    --accent-soft: light-dark(#000, #fff);
+
+    /*
+     * Hues of its own rather than style.css's ramp: that ramp mixes the accent
+     * towards the body text, which here *is* the extreme the accent is already
+     * near, so all seven would come out the same color. These are the rainbow
+     * again, each pushed to where it still clears 4.5:1 against pure white or
+     * pure black — darker than `rainbow.css`'s in light, brighter in dark.
+     */
+    --hue-1: light-dark(#a30000, #ff6b6b); /* red */
+    --hue-2: light-dark(#8a3b00, #ffa64d); /* orange */
+    --hue-3: light-dark(#6e5600, #ffe066); /* yellow */
+    --hue-4: light-dark(#006633, #5ce68a); /* green */
+    --hue-5: light-dark(#005c66, #4de0e6); /* cyan */
+    --hue-6: light-dark(#00339e, #8ab4ff); /* blue */
+    --hue-7: light-dark(#6a00a8, #d79bff); /* violet */
+
+    /* Syntax highlighting, taken to the same floor as the body text. */
+    --hl-comment: light-dark(#4a4a4a, #c0c0c0);
+    --hl-keyword: light-dark(#8a0080, #ea8fe4);
+    --hl-string: light-dark(#00632b, #5ce68a);
+    --hl-number: light-dark(#7a4100, #ffa64d);
+    --hl-title: light-dark(#00339e, #8ab4ff);
+    --hl-type: light-dark(#6e5600, #ffe066);
+    --hl-variable: light-dark(#a30000, #ff6b6b);
+    --hl-addition: light-dark(#006633, #5ce68a);
+    --hl-deletion: light-dark(#a30000, #ff6b6b);
+
+    /* Headings carry weight rather than a serif's thin strokes. */
+    --serif: var(--sans);
+    --heading-weight: 600;
+}
+
+/* Thick enough to read as a link without the color having to say it. */
+a {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+/* Wider than the shared ring, and in the strongest color the theme has. */
+:focus-visible {
+    outline-width: 3px;
+    outline-color: var(--border-strong);
+}

@@ -30,28 +30,36 @@ use stdClass;
  * to the page being written, which gives both its depth (for relative links)
  * and its place in the page tree the navigation is drawn from.
  *
- * The `theme` render option is one of self::THEMES, named here so the layout
- * it selects can be matched exhaustively rather than branched on:
+ * Two render options dress the result, and they are kept apart on purpose:
+ * `layout` is where things sit — which navigation is written into the page —
+ * and `theme` is what they look like, colors and typography, which changes no
+ * markup at all. Either combines with either. The `layout` values are named
+ * here so the navigation can be matched exhaustively rather than branched on:
  *
- * @phpstan-type Theme 'wiki'|'topnav'
+ * @phpstan-type Layout 'wiki'|'topnav'
+ * @phpstan-type Theme 'greyscale'|'blue'|'red'|'green'|'orange'|'pink'|'rainbow'|'high-contrast'
  */
 class SiteBuilder
 {
-    /** @var list<string> The render option keys build() accepts. */
-    private const RENDER_OPTION_KEYS = ['theme'];
+    /** @var list<Layout> Valid `layout` render option values; file names under src/layouts/. */
+    private const LAYOUTS = ['wiki', 'topnav'];
+
+    /** Layout used when the `layout` render option is missing or unrecognised. */
+    private const DEFAULT_LAYOUT = 'wiki';
 
     /** @var list<Theme> Valid `theme` render option values; file names under src/themes/. */
-    private const THEMES = ['wiki', 'topnav'];
+    private const THEMES = ['greyscale', 'blue', 'red', 'green', 'orange', 'pink', 'rainbow', 'high-contrast'];
 
-    /** Theme used when the `theme` render option isn't given. */
-    private const DEFAULT_THEME = 'wiki';
+    /** Theme used when the `theme` render option is missing or unrecognised. */
+    private const DEFAULT_THEME = 'greyscale';
 
     /**
      * How many hues the `data-section` attribute below is handed out from, i.e.
-     * how many `--hue-N` tokens `src/themes/topnav.css` defines. The two have
-     * to agree: a site with more top-level pages than there are hues wraps
-     * around, and wrapping past a hue that doesn't exist would leave those
-     * pages with no color at all.
+     * how many `--hue-N` tokens the theme stylesheets define (`src/style.css`
+     * derives all seven from the theme's accent, and a theme with real hues of
+     * its own overrides that many). The counts have to agree: a site with more
+     * top-level pages than there are hues wraps around, and wrapping past a
+     * hue that doesn't exist would leave those pages with no color at all.
      */
     private const SECTION_HUES = 7;
 
@@ -114,8 +122,8 @@ class SiteBuilder
 
     private string $siteTitle = 'Collectives lab';
 
-    /** @var Theme */
-    private string $theme = self::DEFAULT_THEME;
+    /** @var Layout */
+    private string $layout = self::DEFAULT_LAYOUT;
 
     /** The whole site's page tree, scanned in build() before the first page is written. */
     private PageNode $tree;
@@ -140,15 +148,19 @@ class SiteBuilder
     /**
      * @param mixed $renderOptions Per-build rendering options as decoded from
      *   JSON: null, or an object of the keys listed under "Render options" in
-     *   the README. Checked before anything is written to $outDir.
+     *   the README. Read before anything is written to $outDir. An unknown key,
+     *   or a value outside the ones a key takes, falls back to that key's
+     *   default rather than failing the build — the options say how the site
+     *   should look, and no way of looking is worth not publishing it over.
      * @return int Number of rendered pages
-     * @throws InvalidArgumentException if $renderOptions is not null or an object of supported keys and values
+     * @throws InvalidArgumentException if $renderOptions is not null or a JSON object
      * @throws RuntimeException if $pagesDir is missing or holds no .md file
      */
     public function build(string $pagesDir, string $outDir, string $siteTitle = 'Collectives lab', mixed $renderOptions = null): int
     {
-        // Arguments first: they're the caller's own mistake and cheap to check.
-        $theme = $this->parseRenderOptions($renderOptions)['theme'] ?? self::DEFAULT_THEME;
+        // Arguments first: a render_options that isn't an object at all is the
+        // caller's own mistake, and cheap to check.
+        ['layout' => $layout, 'theme' => $theme] = $this->parseRenderOptions($renderOptions);
 
         $pagesDir = rtrim($pagesDir, '/');
         if (!is_dir($pagesDir)) {
@@ -156,7 +168,7 @@ class SiteBuilder
         }
 
         $this->siteTitle = $siteTitle;
-        $this->theme = $theme;
+        $this->layout = $layout;
         // Navigation shows pages other than the one being written, so the
         // whole tree has to be known before the first page is rendered.
         $this->tree = $this->scanTree($pagesDir, '', $siteTitle);
@@ -167,7 +179,11 @@ class SiteBuilder
         copy(__DIR__ . '/style.css', $outDir . '/style.css');
         copy(__DIR__ . '/theme.js', $outDir . '/theme.js');
         copy(__DIR__ . '/nav.js', $outDir . '/nav.js');
-        copy(__DIR__ . "/themes/{$theme}.css", $outDir . '/layout.css');
+        // Both under fixed names, as with everything else in the output root:
+        // which theme and which layout a page was built with is a build-time
+        // fact, and the pages that link them know nothing about it.
+        copy(__DIR__ . "/themes/{$theme}.css", $outDir . '/theme.css');
+        copy(__DIR__ . "/layouts/{$layout}.css", $outDir . '/layout.css');
 
         $pageCount = $this->renderDirectory($pagesDir, $outDir, [], $siteTitle);
         if ($pageCount === 0) {
@@ -178,12 +194,18 @@ class SiteBuilder
     }
 
     /**
-     * Returns the options given in $value, checked; an option that is not given is not in the result.
+     * Returns both options, each either the value $value gave for it or that option's default.
      * A JSON object is expected as an associative array, i.e. decoded with `assoc: true` — where an
      * empty object is indistinguishable from `[]`, so `[]` counts as an object too.
      *
-     * @return array{theme?: Theme}
-     * @throws InvalidArgumentException if $value is not null or an object of supported keys and values
+     * Keys other than the two are ignored, and a value outside the ones its key takes is replaced
+     * by that key's default: $renderOptions comes from a request, and a site is better published
+     * in the wrong colors than not published because of a word nobody here recognises. The shape
+     * of $value itself is a different matter — that is the calling code getting the argument
+     * wrong, not a request asking for something — and still throws.
+     *
+     * @return array{layout: Layout, theme: Theme}
+     * @throws InvalidArgumentException if $value is not null or a JSON object
      */
     private function parseRenderOptions(mixed $value): array
     {
@@ -198,32 +220,37 @@ class SiteBuilder
             );
         }
         // A JSON array decodes to a list — and so does the (pathological) object with
-        // keys "0", "1", …, which lands here rather than on the unknown-key error below.
+        // keys "0", "1", …, which has no option name among its keys either way.
         if ($value !== [] && array_is_list($value)) {
             throw new InvalidArgumentException('render_options must be a JSON object, got a list');
         }
 
-        // Numeric-string keys arrive as ints, hence strval() before comparing names.
-        $unknown = array_diff(array_map('strval', array_keys($value)), self::RENDER_OPTION_KEYS);
-        if ($unknown !== []) {
-            throw new InvalidArgumentException(
-                'Unknown render option: ' . implode(', ', $unknown) . '. Supported: ' . implode(', ', self::RENDER_OPTION_KEYS),
-            );
+        $layout = $this->optionValue($value['layout'] ?? null);
+        $theme = $this->optionValue($value['theme'] ?? null);
+
+        return [
+            'layout' => in_array($layout, self::LAYOUTS, true) ? $layout : self::DEFAULT_LAYOUT,
+            'theme' => in_array($theme, self::THEMES, true) ? $theme : self::DEFAULT_THEME,
+        ];
+    }
+
+    /**
+     * One render option's raw value, folded to the spelling the names above are written in: cased
+     * down, trimmed, and whitespace or underscores between words turned into the single hyphen
+     * `high-contrast` uses. Anything that isn't a string at all comes back as the empty string,
+     * which matches no option value, so the caller's fallback takes it from there.
+     *
+     * Names reach us as whatever a request put in a JSON field. `"High Contrast"` means the theme
+     * of that name as plainly as `high-contrast` does, and a build that fell back to the default
+     * grey over the space would be answering a question nobody asked.
+     */
+    private function optionValue(mixed $value): string
+    {
+        if (!is_string($value)) {
+            return '';
         }
 
-        $options = [];
-
-        if (array_key_exists('theme', $value)) {
-            $theme = $value['theme'];
-            if (!is_string($theme) || !in_array($theme, self::THEMES, true)) {
-                throw new InvalidArgumentException(
-                    'Invalid theme: ' . (is_string($theme) ? $theme : get_debug_type($theme)) . '. Valid themes: ' . implode(', ', self::THEMES),
-                );
-            }
-            $options['theme'] = $theme;
-        }
-
-        return $options;
+        return (string)preg_replace('/[\s_]+/', '-', strtolower(trim($value)));
     }
 
     /**
@@ -453,8 +480,14 @@ HTML;
     private function treeItem(PageNode $node, array $path, array $current, string $prefix): string
     {
         $marker = $path === $current ? ' aria-current="page"' : '';
+        // The site's own top-level pages carry their section's ordinal here as
+        // they do in `topnav`'s bars — one slug deep is exactly what a section
+        // is. Everything below one of them inherits the hue from the `<body>`
+        // instead, so the tree marks where a section starts rather than
+        // painting every line of it.
+        $section = count($path) === 1 ? $this->sectionAttrFor($path) : '';
 
-        $html = '<li><a href="' . $this->e($this->url($path, $prefix)) . '"' . $marker . '>' . $this->e($node->title) . '</a>';
+        $html = '<li><a href="' . $this->e($this->url($path, $prefix)) . '"' . $section . $marker . '>' . $this->e($node->title) . '</a>';
         if ($node->children !== []) {
             $html .= '<ul>';
             foreach ($node->children as $child) {
@@ -615,10 +648,10 @@ HTML;
      * pages: which of the hues it is drawn in, one-based, wrapped around the
      * palette once there are more top-level pages than hues.
      *
-     * An ordinal rather than a color: which colors there are — and whether a
-     * layout draws anything in them at all, `wiki` currently doesn't — is the
-     * stylesheet's business, the same division `url()` and the rest of the
-     * chrome keep.
+     * An ordinal rather than a color, and the hinge the two stylesheets turn
+     * on: the theme says which seven colors it stands for, the layout says
+     * what is drawn in them. Neither is this class's business — the same
+     * division `url()` and the rest of the chrome keep.
      */
     private function sectionAttr(int $index): string
     {
@@ -793,8 +826,9 @@ HTML;
         $siteTitle = $this->e($this->siteTitle);
         $prefix = str_repeat('../', $depth);
         $root = $this->url([], $prefix);
-        $layoutStyles = $prefix . 'layout.css';
         $stylesheet = $prefix . 'style.css';
+        $themeStyles = $prefix . 'theme.css';
+        $layoutStyles = $prefix . 'layout.css';
         $themeScript = $prefix . 'theme.js';
         $navScript = $prefix . 'nav.js';
         // The dividers around the content and the prev/next links below it
@@ -803,9 +837,9 @@ HTML;
         // page's own children in `topnav`'s bar — and with it the way back up
         // a level: `wiki` keeps its "Up" link above the title, `topnav` folds
         // its own into the bar, beside the page links it sits above. Listed
-        // rather than branched on, so a third theme can't quietly inherit
-        // whichever layout happens to be the `else`.
-        [$nav, $toggleLabel, $upAboveTitle] = match ($this->theme) {
+        // rather than branched on, so a third layout can't quietly inherit
+        // whichever one happens to be the `else`.
+        [$nav, $toggleLabel, $upAboveTitle] = match ($this->layout) {
             'wiki' => [$this->sidebar($path, $prefix), self::SIDEBAR_HEADING, $this->upLink($path, $prefix, 'page-up')],
             'topnav' => [$this->topNav($path, $prefix), self::MENU_LABEL, ''],
         };
@@ -832,7 +866,9 @@ HTML;
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="generator" content="ssg-lab">
         <title>{$title}</title>
+        <!-- Defaults, then the theme's colors over them, then the layout's own say on both. -->
         <link rel="stylesheet" href="{$stylesheet}">
+        <link rel="stylesheet" href="{$themeStyles}">
         <link rel="stylesheet" href="{$layoutStyles}">
         <!-- Blocking on purpose: the state the stylesheets key off is set before the first paint. -->
         <script src="{$themeScript}"></script>

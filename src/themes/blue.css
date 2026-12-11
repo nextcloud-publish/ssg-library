@@ -1,0 +1,28 @@
+/*
+ * `blue` theme, selected via `theme: 'blue'` in $renderOptions and copied to
+ * the build output as `theme.css`: a cool, blue-accented palette, the backs
+ * and borders tinted the same way so the accent sits in the page rather than
+ * on top of it.
+ *
+ * Themes are colors and typography only — see style.css for the full list and
+ * what each one is for, and for the ramp the section hues are derived from
+ * when a theme (like this one) hands out no hues of its own.
+ */
+:root {
+    --bg: light-dark(#fafbfe, #10121c);
+    --bg-sunken: light-dark(#f1f3f9, #161926);
+    --bg-raised: light-dark(#fff, #1b1f2e);
+    --text: light-dark(#1b1f2e, #e8eaf2);
+    --text-muted: light-dark(#5b6172, #8b90a5);
+    --border: light-dark(#e2e5ee, #232738);
+    --border-strong: light-dark(#c7cce0, #333952);
+    --link: light-dark(#1e51b8, #9db4f5);
+    --link-visited: light-dark(#5a46a8, #b9a8ea);
+    --accent: light-dark(#3b50c9, #8da3ef);
+    /*
+     * The same hue taken down in saturation and brightness rather than mixed
+     * towards the muted text as style.css would: a quieter blue, not a greyer
+     * one. Well clear of the 3:1 large-text floor in both schemes.
+     */
+    --accent-soft: light-dark(#6472b8, #8f9ace);
+}
